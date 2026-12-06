@@ -13,6 +13,7 @@ const userSlice = createSlice(
         reducers: {
             signInStart: (state) => {
                 state.loading = true;
+                state.error = null;
             },
             signInSuccess: (state, action) => {
                 state.loading = false;
@@ -22,12 +23,15 @@ const userSlice = createSlice(
             signInFailure: (state, action) => {
                 state.loading = false;
                 state.error = action.payload;
-            }
+            },
+            updateUserSuccess: (state, action) => {
+                state.currentUser = action.payload;
+            },
+            // Used for both sign out and account deletion
+            signOutSuccess: () => initialState,
         }
 
     }
 )
-export const { signInStart, signInSuccess, signInFailure } = userSlice.actions;
+export const { signInStart, signInSuccess, signInFailure, updateUserSuccess, signOutSuccess } = userSlice.actions;
 export default userSlice.reducer;
-
-    

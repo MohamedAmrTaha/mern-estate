@@ -9,6 +9,11 @@ export default defineConfig({
       '/api': {
         target:'http://localhost:3000',
         secure:false
+      },
+      // Images uploaded to the API are served from /uploads
+      '/uploads': {
+        target:'http://localhost:3000',
+        secure:false
       }
     }
   },

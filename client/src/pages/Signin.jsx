@@ -34,7 +34,7 @@ export default function Signin() {
         navigate('/');
       }
       catch(err){
-        dispatch(signInFailure(error.message))
+        dispatch(signInFailure(err.message))
       }
      }
     return (
@@ -57,7 +57,7 @@ export default function Signin() {
             required
             onChange={handleChange}
           />
-          <button disabled={loading} className="bg-slate-700 text-white p-3 rounded-lg uppercase hover:opacity-95 disabled:opacity:80 cursor-pointer">
+          <button disabled={loading} className="bg-slate-700 text-white p-3 rounded-lg uppercase hover:opacity-95 disabled:opacity-80 cursor-pointer">
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
           <OAuth />
