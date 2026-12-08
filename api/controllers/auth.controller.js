@@ -3,6 +3,8 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import pool from "../db.js";
 import { errorHandler } from "../utils/error.js";
+import { isFilled } from "../utils/validate.js";
+import { COOKIE_NAME, cookieOptions } from "../utils/cookie.js";
 
 const DEFAULT_PHOTO =
   "https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png?20150327203541";
@@ -15,17 +17,10 @@ const sendUser = (res, user) => {
   });
   const { password, ...publicUser } = user;
   res
-    .cookie("access_token", token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: SEVEN_DAYS,
-    })
+    .cookie(COOKIE_NAME, token, { ...cookieOptions(), maxAge: SEVEN_DAYS })
     .status(200)
     .json(publicUser);
 };
-
-const isFilled = (value) => typeof value === "string" && value.trim() !== "";
 
 export const signup = async (req, res, next) => {
   const { username, email, password } = req.body ?? {};
@@ -126,4 +121,10 @@ export const google = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+export const signout = (req, res) => {
+  res
+    .clearCookie(COOKIE_NAME, cookieOptions())
+    .json({ success: true, message: "Signed out successfully" });
 };
