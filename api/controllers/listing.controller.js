@@ -102,3 +102,64 @@ export const deleteListing = async (req, res, next) => {
     next(error);
   }
 };
+
+// Only these sort options exist. The key is what the frontend sends, the value is the column.
+const SORT_COLUMNS = { createdAt: "created_at", regularPrice: "regular_price" };
+const DEFAULT_LIMIT = 9;
+const MAX_LIMIT = 50;
+
+// Reads a number from the query string, falls back to a default, and keeps it in range
+const toInt = (value, fallback, min, max) => {
+  const number = Number.parseInt(value, 10);
+  return Number.isNaN(number) ? fallback : Math.min(Math.max(number, min), max);
+};
+
+// GET /api/listing/get?searchTerm=&type=&offer=&parking=&furnished=&sort=&order=&limit=&startIndex=
+export const getListings = async (req, res, next) => {
+  try {
+    const { searchTerm, type, offer, parking, furnished, sort, order } = req.query;
+    const limit = toInt(req.query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT);
+    const startIndex = toInt(req.query.startIndex, 0, 0, Number.MAX_SAFE_INTEGER);
+
+    // Build the WHERE part from only the filters that were sent.
+    // Values never go into the SQL text: param() stores them and returns "$1", "$2", ...
+    const conditions = [];
+    const values = [];
+    const param = (value) => {
+      values.push(value);
+      return `$${values.length}`;
+    };
+
+    if (typeof searchTerm === "string" && searchTerm.trim() !== "") {
+      // In LIKE patterns, % and _ are wildcards. Escape them so "50%" is searched literally.
+      const escaped = searchTerm.trim().replace(/[\\%_]/g, "\\$&");
+      conditions.push(`name ILIKE ${param(`%${escaped}%`)}`); // ILIKE ignores upper/lower case
+    }
+    if (type === "rent" || type === "sale") {
+      conditions.push(`type = ${param(type)}`);
+    }
+    // "true" means "only these". Missing or "false" means "don't filter", so there is no else.
+    const flags = { offer, parking, furnished };
+    for (const [column, flag] of Object.entries(flags)) {
+      if (flag === "true") conditions.push(`${column} = true`);
+    }
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    // Column and direction can't be $ parameters, so they are picked from fixed lists
+    const sortColumn = Object.hasOwn(SORT_COLUMNS, sort) ? SORT_COLUMNS[sort] : "created_at";
+    const direction = order === "asc" ? "ASC" : "DESC";
+
+    // "id" is a tie-breaker: when two rows have the same price, their order is still fixed,
+    // so "show more" never repeats or skips a listing.
+    const { rows } = await pool.query(
+      `SELECT ${LISTING_COLUMNS} FROM listings
+       ${where}
+       ORDER BY ${sortColumn} ${direction}, id ${direction}
+       LIMIT ${param(limit)} OFFSET ${param(startIndex)}`,
+      values,
+    );
+    res.json(rows);
+  } catch (error) {
+    next(error);
+  }
+};
