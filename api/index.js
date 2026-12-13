@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import authRouter from "./routes/auth.route.js";
 import userRouter from "./routes/user.route.js";
 import uploadRouter from "./routes/upload.route.js";
+import listingRouter from "./routes/listing.route.js";
 import multer from "multer";
 import { UPLOAD_DIR, MAX_FILES } from "./utils/uploads.js";
 
@@ -22,6 +23,7 @@ pool
 app.use("/api/auth", authRouter);
 app.use("/api/user", userRouter);
 app.use("/api/upload", uploadRouter);
+app.use("/api/listing", listingRouter);
 // Makes the saved images downloadable at /uploads/<file name>
 app.use("/uploads", express.static(UPLOAD_DIR));
 

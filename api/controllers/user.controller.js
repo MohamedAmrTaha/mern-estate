@@ -3,6 +3,7 @@ import pool from "../db.js";
 import { errorHandler } from "../utils/error.js";
 import { isFilled, parseId } from "../utils/validate.js";
 import { COOKIE_NAME, cookieOptions } from "../utils/cookie.js";
+import { LISTING_COLUMNS } from "../utils/listingColumns.js";
 
 // Any signed-in user can view another user's public info (used by "Contact landlord")
 export const getUser = async (req, res, next) => {
@@ -82,6 +83,23 @@ export const deleteUser = async (req, res, next) => {
     res
       .clearCookie(COOKIE_NAME, cookieOptions())
       .json({ success: true, message: "Account deleted" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// The listings of one user, newest first (shown on the Profile page)
+export const getUserListings = async (req, res, next) => {
+  const paramId = parseId(req.params.id);
+  if (req.user.id !== paramId) {
+    return next(errorHandler(403, "You can only view your own listings here"));
+  }
+  try {
+    const { rows } = await pool.query(
+      `SELECT ${LISTING_COLUMNS} FROM listings WHERE user_ref = $1 ORDER BY created_at DESC`,
+      [paramId],
+    );
+    res.json(rows);
   } catch (error) {
     next(error);
   }
